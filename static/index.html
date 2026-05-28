@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Label Translator Pro</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Settings -->
+        <div class="sidebar">
+            <div class="logo">🏷️ Label Translator</div>
+            
+            <div class="settings-card">
+                <h3>Settings</h3>
+                <label for="apiKey">Google Gemini API Key:</label>
+                <input type="password" id="apiKey" placeholder="Paste your API key here..." />
+                <p class="help-text">Get a free API key from <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a>.</p>
+            </div>
+
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="fileInput" accept="image/png, image/jpeg, application/pdf" hidden />
+                <div class="upload-icon">📁</div>
+                <p>Drag & Drop or <strong>Click to Upload</strong></p>
+                <p class="sub-text">Supports PDF, PNG, JPG</p>
+            </div>
+
+            <button id="processBtn" class="primary-btn" disabled>Extract & Translate</button>
+
+            <div id="statusMsg" class="status-msg"></div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Left: Preview -->
+            <div class="preview-panel">
+                <h2>Original Image</h2>
+                <div class="preview-container">
+                    <img id="imagePreview" src="" style="display: none;" />
+                    <div id="noImageMsg" class="placeholder-msg">No image uploaded yet.</div>
+                </div>
+            </div>
+
+            <!-- Right: Editor -->
+            <div class="editor-panel">
+                <h2>Translation Editor</h2>
+                <div class="editor-container" id="editorContainer">
+                    <div class="placeholder-msg">Extracted text will appear here.</div>
+                </div>
+                
+                <div class="export-actions">
+                    <button id="addBtn" class="secondary-btn">+ Add New Row</button>
+                    <button id="exportBtn" class="success-btn" style="display: none;">Export Final Label</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

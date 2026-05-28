@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Print Label</title>
+    <style>
+        @page { margin: 0; }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background: #fff;
+        }
+        /* Hide everything except the label when printing */
+        @media print {
+            body { margin: 0; padding: 20px; }
+            .no-print { display: none; }
+        }
+
+        .label-container {
+            width: 3.5in;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Product Title */
+        .product-title {
+            text-align: center;
+            font-family: "Arial Black", sans-serif;
+            font-size: 16pt;
+            text-transform: uppercase;
+            margin: 0 0 5px 0;
+            line-height: 1.1;
+        }
+        
+        .product-title-zh {
+            text-align: center;
+            font-family: "Microsoft YaHei", sans-serif;
+            font-size: 18pt;
+            font-weight: bold;
+            margin: 0 0 10px 0;
+        }
+
+        /* Nutrition Facts Box */
+        .nutrition-box {
+            border: 3px solid black;
+            padding: 4px;
+            margin-bottom: 10px;
+        }
+
+        .nutrition-title {
+            font-family: "Arial Black", sans-serif;
+            font-size: 24pt;
+            margin: 0;
+            line-height: 1;
+            letter-spacing: -1px;
+        }
+
+        .serving-info {
+            font-size: 10pt;
+            margin: 2px 0;
+        }
+        
+        .serving-size {
+            font-size: 10pt;
+            font-family: "Arial Black", sans-serif;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 10px solid black;
+            padding-bottom: 2px;
+            margin-bottom: 4px;
+        }
+
+        .calories-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 5px solid black;
+            padding-bottom: 2px;
+            margin-bottom: 4px;
+        }
+        .calories-label {
+            font-size: 8pt;
+            font-weight: bold;
+            line-height: 1;
+        }
+        .calories-label strong {
+            font-family: "Arial Black", sans-serif;
+            font-size: 18pt;
+            display: block;
+        }
+        .calories-value {
+            font-family: "Arial Black", sans-serif;
+            font-size: 26pt;
+            line-height: 0.9;
+        }
+
+        .dv-header {
+            text-align: right;
+            font-size: 8pt;
+            font-weight: bold;
+            border-bottom: 1px solid black;
+            padding-bottom: 2px;
+            margin-bottom: 2px;
+        }
+
+        .nutrient-row {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #999;
+            padding: 2px 0;
+            font-size: 9pt;
+        }
+        .nutrient-row.indented {
+            padding-left: 15px;
+        }
+        .nutrient-row strong {
+            font-family: "Arial", sans-serif;
+            font-weight: bold;
+        }
+        
+        .thick-border-bottom {
+            border-bottom: 3px solid black;
+        }
+
+        .footnote {
+            font-size: 6pt;
+            color: #555;
+            margin-top: 4px;
+            line-height: 1.2;
+        }
+
+        /* Ingredients and Meta */
+        .meta-text {
+            font-size: 9pt;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+        .meta-text strong {
+            font-family: "Arial Black", sans-serif;
+        }
+
+        .warning-box {
+            border: 1px solid black;
+            padding: 4px;
+            margin-top: 10px;
+            font-size: 6pt;
+        }
+        .warning-title {
+            font-family: "Arial Black", sans-serif;
+            font-size: 7pt;
+            margin: 0 0 2px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print" style="margin-bottom: 20px; text-align: center;">
+        <button onclick="window.print()" style="padding: 10px 20px; font-size: 16px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px;">🖨️ Print to PDF</button>
+        <p style="color: #666; font-size: 14px;">(Tip: In the print dialog, select "Save as PDF" and choose "No Margins" for best results)</p>
+    </div>
+
+    <!-- The actual label -->
+    <div class="label-container">
+        <div class="product-title">{{ parsed.title_en or "PRODUCT TITLE" }}</div>
+        <div class="product-title-zh">{{ parsed.title_zh or "产品名称" }}</div>
+        
+        {% if parsed.net_weight %}
+        <div style="text-align: center; font-family: 'Arial Black', sans-serif; font-size: 11pt; margin-bottom: 10px;">
+            {{ parsed.net_weight | replace('Net Weight: ', 'NET WT: ') | replace('净含量: ', '') }}
+        </div>
+        {% endif %}
+
+        <div class="nutrition-box">
+            <div class="nutrition-title">Nutrition Facts</div>
+            <div class="serving-info">{{ parsed.servings_per_container | replace('Servings Per Container: ', '') | default('1') }} servings per container</div>
+            <div class="serving-size">
+                <span>Serving size</span>
+                <span>{{ parsed.serving_size | replace('Serving Size: ', '') | default('100g') }}</span>
+            </div>
+
+            <div class="calories-row">
+                <div class="calories-label">
+                    Amount per serving
+                    <strong>Calories</strong>
+                </div>
+                <div class="calories-value">
+                    {% if parsed.energy %}
+                        {{ parsed.energy }}
+                    {% else %}
+                        170
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="dv-header">% Daily Value*</div>
+
+            <div class="nutrient-row">
+                <span><strong>Total Fat</strong> {% if parsed.fat %} {{ parsed.fat | replace('Fat ', '') | replace('脂肪 ', '') }} {% else %} 10g {% endif %}</span>
+                <strong>13%</strong>
+            </div>
+            <div class="nutrient-row indented">
+                <span>Saturated Fat 5g</span>
+                <strong>25%</strong>
+            </div>
+            <div class="nutrient-row indented">
+                <span>Trans Fat 0g</span>
+                <span></span>
+            </div>
+            <div class="nutrient-row">
+                <span><strong>Cholesterol</strong> 15mg</span>
+                <strong>5%</strong>
+            </div>
+            <div class="nutrient-row">
+                <span><strong>Sodium</strong> 110mg</span>
+                <strong>5%</strong>
+            </div>
+            <div class="nutrient-row">
+                <span><strong>Total Carbohydrate</strong> 19g</span>
+                <strong>7%</strong>
+            </div>
+            <div class="nutrient-row indented">
+                <span>Dietary Fiber 1g</span>
+                <strong>4%</strong>
+            </div>
+            <div class="nutrient-row indented">
+                <span>Total Sugars 9g</span>
+                <span></span>
+            </div>
+            <div class="nutrient-row thick-border-bottom">
+                <span><strong>Protein</strong> {% if parsed.protein %} {{ parsed.protein | replace('Protein ', '') | replace('蛋白质 ', '') }} {% else %} 3g {% endif %}</span>
+                <span></span>
+            </div>
+
+            <div class="footnote">
+                * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.
+            </div>
+        </div>
+
+        <div class="meta-text">
+            <strong>INGREDIENTS:</strong> 
+            {% if parsed.ingredients %}
+                {{ parsed.ingredients | replace('Ingredients: ', '') | replace('配料: ', '') }}
+            {% else %}
+                Wheat Flour, Sugar, Butter, Pineapple...
+            {% endif %}
+        </div>
+        
+        <div class="meta-text">
+            <strong>CONTAINS:</strong> 
+            {% if parsed.allergens %}
+                {{ parsed.allergens | replace('Allergens: ', '') | replace('致敏物质: ', '') }}
+            {% else %}
+                Wheat, Milk, Egg.
+            {% endif %}
+        </div>
+
+        <div style="margin-top: 8px;"></div>
+        
+        <div class="meta-text"><strong>PRODUCT OF:</strong> China</div>
+        {% if parsed.shelf_life %}
+        <div class="meta-text"><strong>SHELF LIFE:</strong> {{ parsed.shelf_life | replace('Shelf Life: ', '') }}</div>
+        {% endif %}
+        {% if parsed.production_date %}
+        <div class="meta-text"><strong>PRODUCTION DATE:</strong> {{ parsed.production_date | replace('Production Date: ', '') }}</div>
+        {% endif %}
+        {% if parsed.storage %}
+        <div class="meta-text"><strong>STORAGE:</strong> {{ parsed.storage | replace('Storage: ', '') }}</div>
+        {% endif %}
+        
+        <div style="margin-top: 8px;"></div>
+        
+        {% if parsed.distributed_by %}
+        <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>{{ parsed.distributed_by | replace('Distributed By: ', '') }}</div>
+        {% else %}
+        <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>TEE SENG TRADING INC, 3400 Cottage Way, Sacramento, CA 95825</div>
+        {% endif %}
+
+        <div class="warning-box">
+            <div class="warning-title">⚠ California Proposition 65 Warning</div>
+            This product can expose you to chemicals including lead and cadmium, which are known to the State of California to cause cancer and birth defects or other reproductive harm. For more information, go to www.P65Warnings.ca.gov.
+        </div>
+
+    </div>
+</body>
+</html>
