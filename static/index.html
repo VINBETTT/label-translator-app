@@ -51,14 +51,39 @@
                     <div class="placeholder-msg">Extracted text will appear here.</div>
                 </div>
                 
+                <div class="layout-style-selector" style="margin-bottom: 15px; display: none;" id="layoutStyleSelector">
+                    <strong>Layout Style:</strong>
+                    <label style="margin-left: 10px; cursor: pointer;">
+                        <input type="radio" name="layoutStyle" value="vertical" checked> Vertical
+                    </label>
+                    <label style="margin-left: 15px; cursor: pointer;">
+                        <input type="radio" name="layoutStyle" value="horizontal"> Horizontal Split
+                    </label>
+                </div>
                 <div class="export-actions">
                     <button id="addBtn" class="secondary-btn">+ Add New Row</button>
+                    <button id="exportWordBtn" class="primary-btn" style="display: none; background: #2b579a;">Export to Word</button>
                     <button id="exportBtn" class="success-btn" style="display: none;">Export Final Label</button>
+                </div>
+            </div>
+
+            <!-- Block Layout Designer -->
+            <div class="layout-panel" id="layoutPanel" style="display: none; margin-top: 20px; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <h2>Layout Designer</h2>
+                <p class="sub-text">Drag to reorder the major blocks of your final printed label.</p>
+                <div id="layoutContainer" style="display: flex; flex-direction: column; gap: 10px; margin-top: 15px;">
+                    <div class="layout-block" data-id="title"><span class="drag-handle">≡</span> Title (Product Name)</div>
+                    <div class="layout-block" data-id="nutrition"><span class="drag-handle">≡</span> Nutrition Facts Box</div>
+                    <div class="layout-block" data-id="ingredients"><span class="drag-handle">≡</span> Ingredients & Allergens</div>
+                    <div class="layout-block" data-id="meta"><span class="drag-handle">≡</span> Meta (Shelf Life, Distributed By)</div>
+                    <div class="layout-block" data-id="custom"><span class="drag-handle">≡</span> Custom Fields & Net Weight</div>
+                    <div class="layout-block" data-id="warning"><span class="drag-handle">≡</span> California Prop 65 Warning</div>
                 </div>
             </div>
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
     <script src="/static/script.js"></script>
 </body>
 </html>

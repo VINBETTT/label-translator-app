@@ -6,6 +6,7 @@ const noImageMsg = document.getElementById('noImageMsg');
 const statusMsg = document.getElementById('statusMsg');
 const editorContainer = document.getElementById('editorContainer');
 const exportBtn = document.getElementById('exportBtn');
+const exportWordBtn = document.getElementById('exportWordBtn');
 const addBtn = document.getElementById('addBtn');
 
 let selectedFile = null;
@@ -93,6 +94,8 @@ processBtn.addEventListener('click', async () => {
             statusMsg.textContent = 'Processing complete!';
             renderEditor(result.data);
             exportBtn.style.display = 'block';
+            exportWordBtn.style.display = 'block';
+            document.getElementById('layoutStyleSelector').style.display = 'block';
         } else {
             throw new Error(result.error || 'Upload failed');
         }
@@ -116,6 +119,11 @@ function renderEditor(data) {
         // Content
         const contentDiv = document.createElement('div');
         contentDiv.className = 'row-content';
+        
+        const dragHandle = document.createElement('span');
+        dragHandle.className = 'drag-handle';
+        dragHandle.innerHTML = '≡';
+        dragHandle.title = 'Drag to reorder';
         
         const badge = document.createElement('span');
         badge.className = 'row-badge';
@@ -154,10 +162,28 @@ function renderEditor(data) {
             }
         };
         
+        row.appendChild(dragHandle);
         row.appendChild(contentDiv);
         row.appendChild(actionBtn);
         
         editorContainer.appendChild(row);
+    });
+    
+    // Initialize Sortable for rows
+    new Sortable(editorContainer, {
+        animation: 150,
+        handle: '.drag-handle',
+        ghostClass: 'sortable-ghost'
+    });
+    
+    // Show and initialize Layout Designer
+    const layoutPanel = document.getElementById('layoutPanel');
+    const layoutContainer = document.getElementById('layoutContainer');
+    layoutPanel.style.display = 'block';
+    new Sortable(layoutContainer, {
+        animation: 150,
+        handle: '.drag-handle',
+        ghostClass: 'sortable-ghost'
     });
 }
 
@@ -166,6 +192,8 @@ addBtn.addEventListener('click', () => {
     if (editorContainer.querySelector('.placeholder-msg')) {
         editorContainer.innerHTML = ''; // clear placeholder
         exportBtn.style.display = 'block';
+        exportWordBtn.style.display = 'block';
+        document.getElementById('layoutStyleSelector').style.display = 'block';
     }
     
     const rowId = Date.now();
@@ -175,6 +203,11 @@ addBtn.addEventListener('click', () => {
     
     const contentDiv = document.createElement('div');
     contentDiv.className = 'row-content';
+    
+    const dragHandle = document.createElement('span');
+    dragHandle.className = 'drag-handle';
+    dragHandle.innerHTML = '≡';
+    dragHandle.title = 'Drag to reorder';
     
     const badge = document.createElement('span');
     badge.className = 'row-badge';
@@ -199,6 +232,7 @@ addBtn.addEventListener('click', () => {
     actionBtn.innerHTML = '🗑️';
     actionBtn.onclick = () => row.remove();
     
+    row.appendChild(dragHandle);
     row.appendChild(contentDiv);
     row.appendChild(actionBtn);
     
@@ -227,7 +261,13 @@ exportBtn.addEventListener('click', async () => {
         }
     });
     
+    // Get layout order
+    const layoutBlocks = document.querySelectorAll('#layoutContainer .layout-block');
+    const layoutOrder = Array.from(layoutBlocks).map(b => b.getAttribute('data-id'));
+    const layoutStyle = document.querySelector('input[name="layoutStyle"]:checked').value;
+    
     console.log("Final Extracted Label Data:", finalData);
+    console.log("Layout Order:", layoutOrder);
     
     try {
         const response = await fetch('/export', {
@@ -235,7 +275,7 @@ exportBtn.addEventListener('click', async () => {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify(finalData)
+            body: JSON.stringify({ data: finalData, layout_order: layoutOrder, layout_style: layoutStyle })
         });
         
         if (response.ok) {
@@ -258,5 +298,62 @@ exportBtn.addEventListener('click', async () => {
     } finally {
         exportBtn.disabled = false;
         exportBtn.textContent = 'Export Final Label';
+    }
+});
+
+// Export to Word
+exportWordBtn.addEventListener('click', async () => {
+    exportWordBtn.disabled = true;
+    exportWordBtn.textContent = 'Generating Word Doc...';
+    
+    const activeRows = editorContainer.querySelectorAll('.editor-row:not(.deleted)');
+    let finalData = [];
+    
+    activeRows.forEach(row => {
+        const typeBadge = row.querySelector('.row-badge');
+        const type = typeBadge ? typeBadge.textContent.toLowerCase() : 'custom';
+        const inputs = row.querySelectorAll('.row-en-input');
+        if(inputs.length === 2) {
+            finalData.push({ type, zh: inputs[0].value, en: inputs[1].value });
+        } else {
+            const zh = row.querySelector('.row-zh').textContent;
+            const en = inputs[0].value;
+            finalData.push({ type, zh, en });
+        }
+    });
+    
+    // Get layout order
+    const layoutBlocks = document.querySelectorAll('#layoutContainer .layout-block');
+    const layoutOrder = Array.from(layoutBlocks).map(b => b.getAttribute('data-id'));
+    const layoutStyle = document.querySelector('input[name="layoutStyle"]:checked').value;
+    
+    try {
+        const response = await fetch('/export_word', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ data: finalData, layout_order: layoutOrder, layout_style: layoutStyle })
+        });
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = 'FDA_Label.docx';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+        } else {
+            alert('Failed to generate Word document.');
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error communicating with server.');
+    } finally {
+        exportWordBtn.disabled = false;
+        exportWordBtn.textContent = 'Export to Word';
     }
 });

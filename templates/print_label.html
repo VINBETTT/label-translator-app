@@ -159,126 +159,316 @@
     </div>
 
     <!-- The actual label -->
-    <div class="label-container">
-        <div class="product-title">{{ parsed.title_en or "PRODUCT TITLE" }}</div>
-        <div class="product-title-zh">{{ parsed.title_zh or "产品名称" }}</div>
-        
-        {% if parsed.net_weight %}
-        <div style="text-align: center; font-family: 'Arial Black', sans-serif; font-size: 11pt; margin-bottom: 10px;">
-            {{ parsed.net_weight | replace('Net Weight: ', 'NET WT: ') | replace('净含量: ', '') }}
-        </div>
-        {% endif %}
-
-        <div class="nutrition-box">
-            <div class="nutrition-title">Nutrition Facts</div>
-            <div class="serving-info">{{ parsed.servings_per_container | replace('Servings Per Container: ', '') | default('1') }} servings per container</div>
-            <div class="serving-size">
-                <span>Serving size</span>
-                <span>{{ parsed.serving_size | replace('Serving Size: ', '') | default('100g') }}</span>
-            </div>
-
-            <div class="calories-row">
-                <div class="calories-label">
-                    Amount per serving
-                    <strong>Calories</strong>
-                </div>
-                <div class="calories-value">
-                    {% if parsed.energy %}
-                        {{ parsed.energy }}
-                    {% else %}
-                        170
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="dv-header">% Daily Value*</div>
-
-            <div class="nutrient-row">
-                <span><strong>Total Fat</strong> {% if parsed.fat %} {{ parsed.fat | replace('Fat ', '') | replace('脂肪 ', '') }} {% else %} 10g {% endif %}</span>
-                <strong>13%</strong>
-            </div>
-            <div class="nutrient-row indented">
-                <span>Saturated Fat 5g</span>
-                <strong>25%</strong>
-            </div>
-            <div class="nutrient-row indented">
-                <span>Trans Fat 0g</span>
-                <span></span>
-            </div>
-            <div class="nutrient-row">
-                <span><strong>Cholesterol</strong> 15mg</span>
-                <strong>5%</strong>
-            </div>
-            <div class="nutrient-row">
-                <span><strong>Sodium</strong> 110mg</span>
-                <strong>5%</strong>
-            </div>
-            <div class="nutrient-row">
-                <span><strong>Total Carbohydrate</strong> 19g</span>
-                <strong>7%</strong>
-            </div>
-            <div class="nutrient-row indented">
-                <span>Dietary Fiber 1g</span>
-                <strong>4%</strong>
-            </div>
-            <div class="nutrient-row indented">
-                <span>Total Sugars 9g</span>
-                <span></span>
-            </div>
-            <div class="nutrient-row thick-border-bottom">
-                <span><strong>Protein</strong> {% if parsed.protein %} {{ parsed.protein | replace('Protein ', '') | replace('蛋白质 ', '') }} {% else %} 3g {% endif %}</span>
-                <span></span>
-            </div>
-
-            <div class="footnote">
-                * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.
-            </div>
-        </div>
-
-        <div class="meta-text">
-            <strong>INGREDIENTS:</strong> 
-            {% if parsed.ingredients %}
-                {{ parsed.ingredients | replace('Ingredients: ', '') | replace('配料: ', '') }}
-            {% else %}
-                Wheat Flour, Sugar, Butter, Pineapple...
+    <div class="label-container" style="{% if layout_style == 'horizontal' %}width: 8in; max-width: 100%;{% endif %}">
+        {% if layout_style == 'horizontal' %}
+            <!-- Top section: Title -->
+            {% if 'title' in layout_order %}
+            <div class="product-title" style="text-align: center; width: 100%;">{{ parsed.title_en or "PRODUCT TITLE" }}</div>
+            <div class="product-title-zh" style="text-align: center; width: 100%;">{{ parsed.title_zh or "产品名称" }}</div>
             {% endif %}
-        </div>
-        
-        <div class="meta-text">
-            <strong>CONTAINS:</strong> 
-            {% if parsed.allergens %}
-                {{ parsed.allergens | replace('Allergens: ', '') | replace('致敏物质: ', '') }}
-            {% else %}
-                Wheat, Milk, Egg.
-            {% endif %}
-        </div>
+            
+            <div style="display: flex; gap: 20px; align-items: flex-start; margin-top: 10px;">
+                <!-- Left Column -->
+                <div style="flex: 1; min-width: 0;">
+                    {% for block in layout_order %}
+                        {% if block in ['ingredients', 'meta', 'custom'] %}
+                            {% include 'block_' + block + '.html' ignore missing %}
+                            
+                            {# Inline the blocks since Jinja doesn't easily support dynamic string includes of macros without defining them #}
+                            {% if block == 'ingredients' %}
+                            <div class="meta-text" style="margin-top: 15px;">
+                                <strong>INGREDIENTS:</strong> 
+                                {% if parsed.ingredients %}
+                                    {{ parsed.ingredients | replace('Ingredients: ', '') | replace('配料: ', '') }}
+                                {% else %}
+                                    Wheat Flour, Sugar, Butter, Pineapple...
+                                {% endif %}
+                            </div>
+                            
+                            <div class="meta-text">
+                                <strong>CONTAINS:</strong> 
+                                {% if parsed.allergens %}
+                                    {{ parsed.allergens | replace('Allergens: ', '') | replace('致敏物质: ', '') }}
+                                {% else %}
+                                    Wheat, Milk, Egg.
+                                {% endif %}
+                            </div>
+                            {% endif %}
 
-        <div style="margin-top: 8px;"></div>
-        
-        <div class="meta-text"><strong>PRODUCT OF:</strong> China</div>
-        {% if parsed.shelf_life %}
-        <div class="meta-text"><strong>SHELF LIFE:</strong> {{ parsed.shelf_life | replace('Shelf Life: ', '') }}</div>
-        {% endif %}
-        {% if parsed.production_date %}
-        <div class="meta-text"><strong>PRODUCTION DATE:</strong> {{ parsed.production_date | replace('Production Date: ', '') }}</div>
-        {% endif %}
-        {% if parsed.storage %}
-        <div class="meta-text"><strong>STORAGE:</strong> {{ parsed.storage | replace('Storage: ', '') }}</div>
-        {% endif %}
-        
-        <div style="margin-top: 8px;"></div>
-        
-        {% if parsed.distributed_by %}
-        <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>{{ parsed.distributed_by | replace('Distributed By: ', '') }}</div>
+                            {% if block == 'meta' %}
+                            <div style="margin-top: 15px;"></div>
+                            
+                            {% if parsed.shelf_life %}
+                            <div class="meta-text"><strong>SHELF LIFE:</strong> {{ parsed.shelf_life | replace('Shelf Life: ', '') }}</div>
+                            {% endif %}
+                            {% if parsed.production_date %}
+                            <div class="meta-text"><strong>PRODUCTION DATE:</strong> {{ parsed.production_date | replace('Production Date: ', '') }}</div>
+                            {% endif %}
+                            {% if parsed.storage %}
+                            <div class="meta-text"><strong>STORAGE:</strong> {{ parsed.storage | replace('Storage: ', '') }}</div>
+                            {% endif %}
+                            
+                            <div style="margin-top: 8px;"></div>
+                            
+                            {% if parsed.distributed_by %}
+                            <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>{{ parsed.distributed_by | replace('Distributed By: ', '') }}</div>
+                            {% else %}
+                            <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>TEE SENG TRADING INC, 3400 Cottage Way, Sacramento, CA 95825</div>
+                            {% endif %}
+                            {% endif %}
+
+                            {% if block == 'custom' %}
+                            <div style="margin-top: 15px;"></div>
+                            {% if parsed.net_weight %}
+                            <div class="meta-text"><strong>{{ parsed.net_weight | replace('Net Weight: ', 'NET WT: ') | replace('净含量: ', '') }}</strong></div>
+                            {% endif %}
+                            
+                            {% if parsed.custom %}
+                                {% for item in parsed.custom %}
+                                <div class="meta-text">
+                                    {% if item.zh and item.zh != 'Original text (optional)' %}<strong>{{ item.zh }}:</strong> {% endif %}{{ item.en }}
+                                </div>
+                                {% endfor %}
+                            {% endif %}
+                            
+                            <div class="meta-text"><strong>PRODUCT OF CHINA</strong></div>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                
+                <!-- Right Column -->
+                <div style="width: 320px; flex-shrink: 0;">
+                    {% for block in layout_order %}
+                        {% if block in ['nutrition', 'warning'] %}
+                            {% if block == 'nutrition' %}
+                            <div class="nutrition-box">
+                                <div class="nutrition-title">Nutrition Facts</div>
+                                {% set s_per_c = parsed.servings_per_container | replace('Servings Per Container: ', '') | replace('每包装份数: ', '') | trim %}
+                                {% if s_per_c %}
+                                <div class="serving-info">{{ s_per_c }} servings per container</div>
+                                {% endif %}
+                                <div class="serving-size">
+                                    <span>Serving size</span>
+                                    <span>{{ parsed.serving_size | replace('Serving Size: ', '') | default('100g') }}</span>
+                                </div>
+
+                                <div class="calories-row">
+                                    <div class="calories-label">
+                                        Amount per serving
+                                        <strong>Calories</strong>
+                                    </div>
+                                    <div class="calories-value">
+                                        {% if parsed.energy %}
+                                            {{ parsed.energy }}
+                                        {% else %}
+                                            170
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="dv-header">% Daily Value*</div>
+
+                                <div class="nutrient-row">
+                                    <span><strong>Total Fat</strong> {% if parsed.fat %} {{ parsed.fat | replace('Fat ', '') | replace('脂肪 ', '') }} {% else %} 10g {% endif %}</span>
+                                    <strong>13%</strong>
+                                </div>
+                                <div class="nutrient-row indented">
+                                    <span>Saturated Fat 5g</span>
+                                    <strong>25%</strong>
+                                </div>
+                                <div class="nutrient-row indented">
+                                    <span>Trans Fat 0g</span>
+                                    <span></span>
+                                </div>
+                                <div class="nutrient-row">
+                                    <span><strong>Cholesterol</strong> 15mg</span>
+                                    <strong>5%</strong>
+                                </div>
+                                <div class="nutrient-row">
+                                    <span><strong>Sodium</strong> 110mg</span>
+                                    <strong>5%</strong>
+                                </div>
+                                <div class="nutrient-row">
+                                    <span><strong>Total Carbohydrate</strong> 19g</span>
+                                    <strong>7%</strong>
+                                </div>
+                                <div class="nutrient-row indented">
+                                    <span>Dietary Fiber 1g</span>
+                                    <strong>4%</strong>
+                                </div>
+                                <div class="nutrient-row indented">
+                                    <span>Total Sugars 9g</span>
+                                    <span></span>
+                                </div>
+                                <div class="nutrient-row thick-border-bottom">
+                                    <span><strong>Protein</strong> {% if parsed.protein %} {{ parsed.protein | replace('Protein ', '') | replace('蛋白质 ', '') }} {% else %} 3g {% endif %}</span>
+                                    <span></span>
+                                </div>
+
+                                <div class="footnote">
+                                    * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.
+                                </div>
+                            </div>
+                            {% endif %}
+
+                            {% if block == 'warning' %}
+                            <div class="warning-box" style="margin-top: 15px;">
+                                <div class="warning-title">⚠ California Proposition 65 Warning</div>
+                                This product can expose you to chemicals including lead and cadmium, which are known to the State of California to cause cancer and birth defects or other reproductive harm. For more information, go to www.P65Warnings.ca.gov.
+                            </div>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            
         {% else %}
-        <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>TEE SENG TRADING INC, 3400 Cottage Way, Sacramento, CA 95825</div>
+            <!-- Original Vertical Layout -->
+        {% for block in layout_order %}
+            {% if block == 'title' %}
+            <div class="product-title">{{ parsed.title_en or "PRODUCT TITLE" }}</div>
+            <div class="product-title-zh">{{ parsed.title_zh or "产品名称" }}</div>
+            {% endif %}
+
+            {% if block == 'nutrition' %}
+            <div class="nutrition-box">
+                <div class="nutrition-title">Nutrition Facts</div>
+                {% set s_per_c = parsed.servings_per_container | replace('Servings Per Container: ', '') | replace('每包装份数: ', '') | trim %}
+                {% if s_per_c %}
+                <div class="serving-info">{{ s_per_c }} servings per container</div>
+                {% endif %}
+                <div class="serving-size">
+                    <span>Serving size</span>
+                    <span>{{ parsed.serving_size | replace('Serving Size: ', '') | default('100g') }}</span>
+                </div>
+
+                <div class="calories-row">
+                    <div class="calories-label">
+                        Amount per serving
+                        <strong>Calories</strong>
+                    </div>
+                    <div class="calories-value">
+                        {% if parsed.energy %}
+                            {{ parsed.energy }}
+                        {% else %}
+                            170
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="dv-header">% Daily Value*</div>
+
+                <div class="nutrient-row">
+                    <span><strong>Total Fat</strong> {% if parsed.fat %} {{ parsed.fat | replace('Fat ', '') | replace('脂肪 ', '') }} {% else %} 10g {% endif %}</span>
+                    <strong>13%</strong>
+                </div>
+                <div class="nutrient-row indented">
+                    <span>Saturated Fat 5g</span>
+                    <strong>25%</strong>
+                </div>
+                <div class="nutrient-row indented">
+                    <span>Trans Fat 0g</span>
+                    <span></span>
+                </div>
+                <div class="nutrient-row">
+                    <span><strong>Cholesterol</strong> 15mg</span>
+                    <strong>5%</strong>
+                </div>
+                <div class="nutrient-row">
+                    <span><strong>Sodium</strong> 110mg</span>
+                    <strong>5%</strong>
+                </div>
+                <div class="nutrient-row">
+                    <span><strong>Total Carbohydrate</strong> 19g</span>
+                    <strong>7%</strong>
+                </div>
+                <div class="nutrient-row indented">
+                    <span>Dietary Fiber 1g</span>
+                    <strong>4%</strong>
+                </div>
+                <div class="nutrient-row indented">
+                    <span>Total Sugars 9g</span>
+                    <span></span>
+                </div>
+                <div class="nutrient-row thick-border-bottom">
+                    <span><strong>Protein</strong> {% if parsed.protein %} {{ parsed.protein | replace('Protein ', '') | replace('蛋白质 ', '') }} {% else %} 3g {% endif %}</span>
+                    <span></span>
+                </div>
+
+                <div class="footnote">
+                    * The % Daily Value (DV) tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.
+                </div>
+            </div>
+            {% endif %}
+
+            {% if block == 'ingredients' %}
+            <div class="meta-text" style="margin-top: 15px;">
+                <strong>INGREDIENTS:</strong> 
+                {% if parsed.ingredients %}
+                    {{ parsed.ingredients | replace('Ingredients: ', '') | replace('配料: ', '') }}
+                {% else %}
+                    Wheat Flour, Sugar, Butter, Pineapple...
+                {% endif %}
+            </div>
+            
+            <div class="meta-text">
+                <strong>CONTAINS:</strong> 
+                {% if parsed.allergens %}
+                    {{ parsed.allergens | replace('Allergens: ', '') | replace('致敏物质: ', '') }}
+                {% else %}
+                    Wheat, Milk, Egg.
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if block == 'meta' %}
+            <div style="margin-top: 15px;"></div>
+            
+            {% if parsed.shelf_life %}
+            <div class="meta-text"><strong>SHELF LIFE:</strong> {{ parsed.shelf_life | replace('Shelf Life: ', '') }}</div>
+            {% endif %}
+            {% if parsed.production_date %}
+            <div class="meta-text"><strong>PRODUCTION DATE:</strong> {{ parsed.production_date | replace('Production Date: ', '') }}</div>
+            {% endif %}
+            {% if parsed.storage %}
+            <div class="meta-text"><strong>STORAGE:</strong> {{ parsed.storage | replace('Storage: ', '') }}</div>
+            {% endif %}
+            
+            <div style="margin-top: 8px;"></div>
+            
+            {% if parsed.distributed_by %}
+            <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>{{ parsed.distributed_by | replace('Distributed By: ', '') }}</div>
+            {% else %}
+            <div class="meta-text"><strong>DISTRIBUTED BY:</strong><br>TEE SENG TRADING INC, 3400 Cottage Way, Sacramento, CA 95825</div>
+            {% endif %}
+            {% endif %}
+
+            {% if block == 'custom' %}
+            <div style="margin-top: 15px;"></div>
+            {% if parsed.net_weight %}
+            <div class="meta-text"><strong>{{ parsed.net_weight | replace('Net Weight: ', 'NET WT: ') | replace('净含量: ', '') }}</strong></div>
+            {% endif %}
+            
+            {% if parsed.custom %}
+                {% for item in parsed.custom %}
+                <div class="meta-text">
+                    {% if item.zh and item.zh != 'Original text (optional)' %}<strong>{{ item.zh }}:</strong> {% endif %}{{ item.en }}
+                </div>
+                {% endfor %}
+            {% endif %}
+            
+            <div class="meta-text"><strong>PRODUCT OF CHINA</strong></div>
+            {% endif %}
+
+            {% if block == 'warning' %}
+            <div class="warning-box" style="margin-top: 15px;">
+                <div class="warning-title">⚠ California Proposition 65 Warning</div>
+                This product can expose you to chemicals including lead and cadmium, which are known to the State of California to cause cancer and birth defects or other reproductive harm. For more information, go to www.P65Warnings.ca.gov.
+            </div>
+            {% endif %}
+        {% endfor %}
         {% endif %}
-
-        <div class="warning-box">
-            <div class="warning-title">⚠ California Proposition 65 Warning</div>
-            This product can expose you to chemicals including lead and cadmium, which are known to the State of California to cause cancer and birth defects or other reproductive harm. For more information, go to www.P65Warnings.ca.gov.
-        </div>
-
     </div>
 </body>
 </html>

@@ -284,3 +284,31 @@ h2 {
     display: flex;
     justify-content: space-between;
 }
+
+.drag-handle {
+    cursor: grab;
+    font-size: 20px;
+    color: var(--text-muted);
+    padding: 0 10px 0 0;
+    user-select: none;
+}
+.drag-handle:active {
+    cursor: grabbing;
+}
+.sortable-ghost {
+    opacity: 0.4;
+    background: #f8f9fa;
+}
+
+.layout-block {
+    padding: 10px 15px;
+    background: #f8f9fa;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+}
+.layout-block .drag-handle {
+    margin-right: 15px;
+}

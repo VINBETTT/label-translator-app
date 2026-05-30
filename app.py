@@ -137,10 +137,12 @@ def upload_file():
 @app.route('/export', methods=['POST'])
 def export_label():
     import re
-    data = request.json
-    # data is a list of dicts with 'type', 'zh' and 'en' keys
+    req_data = request.json
+    data = req_data.get('data', [])
+    layout_order = req_data.get('layout_order', ['title', 'nutrition', 'ingredients', 'meta', 'custom', 'warning'])
+    layout_style = req_data.get('layout_style', 'vertical')
     
-    parsed_data = {}
+    parsed_data = {'custom': []}
     for item in data:
         t = item.get('type', '').lower()
         val = item.get('en', '')
@@ -181,8 +183,72 @@ def export_label():
                 parsed_data['protein'] = val
             elif 'Fat' in val or '脂肪' in zh_val:
                 parsed_data['fat'] = val
+        elif t == 'custom':
+            parsed_data['custom'].append({'zh': zh_val, 'en': val})
                 
-    return render_template('print_label.html', raw_data=data, parsed=parsed_data)
+    return render_template('print_label.html', raw_data=data, parsed=parsed_data, layout_order=layout_order, layout_style=layout_style)
+
+@app.route('/export_word', methods=['POST'])
+def export_word():
+    import re
+    from docx_exporter import generate_word_document
+    from flask import send_file
+    
+    req_data = request.json
+    data = req_data.get('data', [])
+    layout_order = req_data.get('layout_order', ['title', 'nutrition', 'ingredients', 'meta', 'custom', 'warning'])
+    layout_style = req_data.get('layout_style', 'vertical')
+    
+    parsed_data = {'custom': []}
+    for item in data:
+        t = item.get('type', '').lower()
+        val = item.get('en', '')
+        zh_val = item.get('zh', '')
+        
+        if t == 'title':
+            parsed_data['title_en'] = val
+            parsed_data['title_zh'] = zh_val
+        elif t == 'ingredient':
+            parsed_data['ingredients'] = val
+        elif t == 'allergen':
+            parsed_data['allergens'] = val
+        elif t == 'meta':
+            if 'Net Weight' in val or '净含量' in zh_val:
+                parsed_data['net_weight'] = val
+            elif 'Shelf Life' in val or '保质期' in zh_val:
+                parsed_data['shelf_life'] = val
+            elif 'Production Date' in val or '生产日期' in zh_val:
+                parsed_data['production_date'] = val
+            elif 'Storage' in val or '贮存' in zh_val:
+                parsed_data['storage'] = val
+            elif 'Distributed By' in val or '经销商' in zh_val:
+                parsed_data['distributed_by'] = val
+            elif 'Serving Size' in val or '单次食用量' in zh_val:
+                parsed_data['serving_size'] = val
+            elif 'Servings Per Container' in val or '每包装份数' in zh_val:
+                parsed_data['servings_per_container'] = val
+        elif t == 'nutrition':
+            if 'Energy' in val or '能量' in zh_val:
+                match = re.search(r'(\d+)\s*kJ', val, re.IGNORECASE)
+                if match:
+                    kj = int(match.group(1))
+                    parsed_data['energy'] = str(round(kj / 4.184))
+                else:
+                    parsed_data['energy'] = val
+            elif 'Protein' in val or '蛋白质' in zh_val:
+                parsed_data['protein'] = val
+            elif 'Fat' in val or '脂肪' in zh_val:
+                parsed_data['fat'] = val
+        elif t == 'custom':
+            parsed_data['custom'].append({'zh': zh_val, 'en': val})
+                
+    f = generate_word_document(parsed_data, layout_order, layout_style)
+    return send_file(
+        f,
+        as_attachment=True,
+        download_name='FDA_Label.docx',
+        mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    )
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
