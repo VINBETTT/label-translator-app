@@ -175,7 +175,7 @@
                             {% include 'block_' + block + '.html' ignore missing %}
                             
                             {# Inline the blocks since Jinja doesn't easily support dynamic string includes of macros without defining them #}
-                            {% if block == 'ingredients' %}
+                            {% if block == 'ingredients' and not is_supplement %}
                             <div class="meta-text" style="margin-top: 15px;">
                                 <strong>INGREDIENTS:</strong> 
                                 {% if parsed.ingredients %}
@@ -242,6 +242,71 @@
                     {% for block in layout_order %}
                         {% if block in ['nutrition', 'warning'] %}
                             {% if block == 'nutrition' %}
+                            {% if is_supplement %}
+                            <div class="nutrition-box">
+                                <div class="nutrition-title" style="font-size:16pt;">Supplement Facts<br>补充剂详情</div>
+                                <div class="serving-size" style="border-bottom: 5px solid black;">
+                                    <span>Serving Size {{ parsed.serving_size | replace('Serving Size: ', '') | default('1 sachet') }}</span>
+                                    <span>份量：{{ parsed.serving_size | replace('Serving Size: ', '') | default('1袋') }}</span>
+                                </div>
+
+                                <div class="calories-row" style="border-bottom: 2px solid black; margin-top:2px;">
+                                    <div class="calories-label" style="font-size: 8pt; font-weight: normal;">
+                                        Amount Per Serving 每份含量：
+                                    </div>
+                                    <div class="calories-label" style="font-size: 8pt; font-weight: normal;">
+                                        % Daily Value 在每日营养摄入量中所占百分比
+                                    </div>
+                                </div>
+
+                                <div class="nutrient-row thick-border-bottom" style="border-bottom: 4px solid black;">
+                                    <span><strong>Proprietary Blend / 专有配方</strong></span>
+                                    <span style="font-family: Arial; font-weight: bold; font-size: 9pt;">
+                                        {% set nw_val = '0' %}
+                                        {% if parsed.net_weight %}
+                                            {% set nw_str = parsed.net_weight | string %}
+                                            {% set match = namespace(val='0') %}
+                                            {% for word in nw_str.split() %}
+                                                {% if 'g' in word.lower() %}
+                                                    {% set match.val = word.lower() | replace('g','') | replace('净含量','') | replace(':','') | trim %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% set nw_val = match.val %}
+                                        {% endif %}
+                                        {% set s_val = '1' %}
+                                        {% if parsed.servings_per_container %}
+                                            {% set s_str = parsed.servings_per_container | string %}
+                                            {% set match_s = namespace(val='1') %}
+                                            {% for word in s_str.split() %}
+                                                {% if word.isdigit() %}
+                                                    {% set match_s.val = word %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% set s_val = match_s.val %}
+                                        {% endif %}
+                                        {% if nw_val != '0' and s_val != '1' %}
+                                            {{ (nw_val | float / s_val | float) | round | int }}g   †
+                                        {% else %}
+                                            {{ nw_val }}g   †
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div style="font-size: 7pt; margin-top: 4px; padding-left: 10px; line-height: 1.2;">
+                                    {{ parsed.ingredients | replace('Ingredients: ', '') }} / <span style="font-family: 'Microsoft YaHei', sans-serif;">{{ parsed.ingredients_zh | replace('配料: ', '') }}</span>  †
+                                </div>
+                                <div style="border-bottom: 2px solid black; margin-top: 4px;"></div>
+                                <div class="footnote" style="font-size: 7pt; margin-top:4px;">
+                                    † Daily Value not established. 每日营养摄入量未确定。
+                                </div>
+                                {% if parsed.allergens %}
+                                <div style="font-size: 7pt; margin-top: 4px; font-weight: bold;">
+                                    {{ parsed.allergens | replace('Allergens: ', '') }} / {{ parsed.allergens_zh | replace('致敏物质: ', '') }}
+                                </div>
+                                {% endif %}
+                                <div style="border-bottom: 4px solid black; margin-top: 4px;"></div>
+                            </div>
+                            {% else %}
+
                             <div class="nutrition-box">
                                 <div class="nutrition-title">Nutrition Facts</div>
                                 {% set s_per_c = parsed.servings_per_container | replace('Servings Per Container: ', '') | replace('每包装份数: ', '') | trim %}
@@ -311,6 +376,7 @@
                                 </div>
                             </div>
                             {% endif %}
+                            {% endif %}
 
                             {% if block == 'warning' %}
                             <div class="warning-box" style="margin-top: 15px;">
@@ -332,6 +398,71 @@
             {% endif %}
 
             {% if block == 'nutrition' %}
+                            {% if is_supplement %}
+                            <div class="nutrition-box">
+                                <div class="nutrition-title" style="font-size:16pt;">Supplement Facts<br>补充剂详情</div>
+                                <div class="serving-size" style="border-bottom: 5px solid black;">
+                                    <span>Serving Size {{ parsed.serving_size | replace('Serving Size: ', '') | default('1 sachet') }}</span>
+                                    <span>份量：{{ parsed.serving_size | replace('Serving Size: ', '') | default('1袋') }}</span>
+                                </div>
+
+                                <div class="calories-row" style="border-bottom: 2px solid black; margin-top:2px;">
+                                    <div class="calories-label" style="font-size: 8pt; font-weight: normal;">
+                                        Amount Per Serving 每份含量：
+                                    </div>
+                                    <div class="calories-label" style="font-size: 8pt; font-weight: normal;">
+                                        % Daily Value 在每日营养摄入量中所占百分比
+                                    </div>
+                                </div>
+
+                                <div class="nutrient-row thick-border-bottom" style="border-bottom: 4px solid black;">
+                                    <span><strong>Proprietary Blend / 专有配方</strong></span>
+                                    <span style="font-family: Arial; font-weight: bold; font-size: 9pt;">
+                                        {% set nw_val = '0' %}
+                                        {% if parsed.net_weight %}
+                                            {% set nw_str = parsed.net_weight | string %}
+                                            {% set match = namespace(val='0') %}
+                                            {% for word in nw_str.split() %}
+                                                {% if 'g' in word.lower() %}
+                                                    {% set match.val = word.lower() | replace('g','') | replace('净含量','') | replace(':','') | trim %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% set nw_val = match.val %}
+                                        {% endif %}
+                                        {% set s_val = '1' %}
+                                        {% if parsed.servings_per_container %}
+                                            {% set s_str = parsed.servings_per_container | string %}
+                                            {% set match_s = namespace(val='1') %}
+                                            {% for word in s_str.split() %}
+                                                {% if word.isdigit() %}
+                                                    {% set match_s.val = word %}
+                                                {% endif %}
+                                            {% endfor %}
+                                            {% set s_val = match_s.val %}
+                                        {% endif %}
+                                        {% if nw_val != '0' and s_val != '1' %}
+                                            {{ (nw_val | float / s_val | float) | round | int }}g   †
+                                        {% else %}
+                                            {{ nw_val }}g   †
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                <div style="font-size: 7pt; margin-top: 4px; padding-left: 10px; line-height: 1.2;">
+                                    {{ parsed.ingredients | replace('Ingredients: ', '') }} / <span style="font-family: 'Microsoft YaHei', sans-serif;">{{ parsed.ingredients_zh | replace('配料: ', '') }}</span>  †
+                                </div>
+                                <div style="border-bottom: 2px solid black; margin-top: 4px;"></div>
+                                <div class="footnote" style="font-size: 7pt; margin-top:4px;">
+                                    † Daily Value not established. 每日营养摄入量未确定。
+                                </div>
+                                {% if parsed.allergens %}
+                                <div style="font-size: 7pt; margin-top: 4px; font-weight: bold;">
+                                    {{ parsed.allergens | replace('Allergens: ', '') }} / {{ parsed.allergens_zh | replace('致敏物质: ', '') }}
+                                </div>
+                                {% endif %}
+                                <div style="border-bottom: 4px solid black; margin-top: 4px;"></div>
+                            </div>
+                            {% else %}
+
             <div class="nutrition-box">
                 <div class="nutrition-title">Nutrition Facts</div>
                 {% set s_per_c = parsed.servings_per_container | replace('Servings Per Container: ', '') | replace('每包装份数: ', '') | trim %}
@@ -401,8 +532,9 @@
                 </div>
             </div>
             {% endif %}
+            {% endif %}
 
-            {% if block == 'ingredients' %}
+            {% if block == 'ingredients' and not is_supplement %}
             <div class="meta-text" style="margin-top: 15px;">
                 <strong>INGREDIENTS:</strong> 
                 {% if parsed.ingredients %}

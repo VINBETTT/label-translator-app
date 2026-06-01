@@ -10,6 +10,7 @@ const exportWordBtn = document.getElementById('exportWordBtn');
 const addBtn = document.getElementById('addBtn');
 
 let selectedFile = null;
+let currentIsSupplement = false;
 
 // Drag and Drop Handlers
 uploadArea.addEventListener('dragover', (e) => {
@@ -92,6 +93,7 @@ processBtn.addEventListener('click', async () => {
         
         if (response.ok) {
             statusMsg.textContent = 'Processing complete!';
+            currentIsSupplement = result.is_supplement || false;
             renderEditor(result.data);
             exportBtn.style.display = 'block';
             exportWordBtn.style.display = 'block';
@@ -275,7 +277,7 @@ exportBtn.addEventListener('click', async () => {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ data: finalData, layout_order: layoutOrder, layout_style: layoutStyle })
+            body: JSON.stringify({ data: finalData, layout_order: layoutOrder, layout_style: layoutStyle, is_supplement: currentIsSupplement })
         });
         
         if (response.ok) {
@@ -333,7 +335,7 @@ exportWordBtn.addEventListener('click', async () => {
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ data: finalData, layout_order: layoutOrder, layout_style: layoutStyle })
+            body: JSON.stringify({ data: finalData, layout_order: layoutOrder, layout_style: layoutStyle, is_supplement: currentIsSupplement })
         });
         
         if (response.ok) {

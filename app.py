@@ -27,6 +27,8 @@ def upload_file():
         filepath = os.path.join(UPLOAD_FOLDER, file.filename)
         file.save(filepath)
         
+        api_key = request.form.get('api_key', '')
+        
         # 1. Try to extract text if it's a PDF
         extracted_text = file.filename
         if filepath.lower().endswith('.pdf'):
@@ -38,6 +40,37 @@ def upload_file():
                 extracted_text = text + " " + file.filename
             except Exception as e:
                 print(f"Error reading PDF: {e}")
+        elif filepath.lower().endswith(('.png', '.jpg', '.jpeg')) and api_key:
+            import urllib.request
+            import base64
+            try:
+                with open(filepath, "rb") as image_file:
+                    encoded_string = base64.b64encode(image_file.read()).decode('utf-8')
+                mime_type = 'image/jpeg' if filepath.lower().endswith(('.jpg', '.jpeg')) else 'image/png'
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+                headers = {'Content-Type': 'application/json'}
+                data = {
+                    "contents": [{
+                        "parts": [
+                            {"text": "Extract all the text in this image accurately, including the product name, ingredients, and nutrition info. Just output the text."},
+                            {
+                                "inline_data": {
+                                    "mime_type": mime_type,
+                                    "data": encoded_string
+                                }
+                            }
+                        ]
+                    }]
+                }
+                req = urllib.request.Request(url, data=json.dumps(data).encode('utf-8'), headers=headers, method='POST')
+                with urllib.request.urlopen(req) as response:
+                    result = json.loads(response.read().decode())
+                    ocr_text = result.get('candidates', [{}])[0].get('content', {}).get('parts', [{}])[0].get('text', '')
+                    if ocr_text:
+                        extracted_text = ocr_text + " " + file.filename
+                        print(f"Gemini OCR success! Extracted {len(ocr_text)} chars.")
+            except Exception as e:
+                print(f"Error calling Gemini API: {e}")
                 
         # 2. Search database for a matching product
         json_path = os.path.join(app.root_path, "translated_labels.json")
@@ -57,7 +90,7 @@ def upload_file():
                         # E.g. If name is "头水绿紫菜" and user uploaded "紫菜.pdf"
                         if name:
                             # Use common keywords to match
-                            keywords = ["凤梨酥", "四宝糖", "紫菜", "芒果酥", "沙茶酱", "荔枝酥", "鳕鱼", "凉果"]
+                            keywords = ["凤梨酥", "四宝糖", "紫菜", "芒果酥", "沙茶酱", "荔枝酥", "鳕鱼", "凉果", "茶", "tea"]
                             for kw in keywords:
                                 if kw in extracted_text and kw in name:
                                     matched_item = item
@@ -131,7 +164,8 @@ def upload_file():
         return jsonify({
             "message": "File processed successfully",
             "filename": file.filename,
-            "data": mock_results
+            "data": mock_results,
+            "is_supplement": matched_item.get("isSupplement", False) if matched_item else False
         })
 
 @app.route('/export', methods=['POST'])
@@ -141,6 +175,7 @@ def export_label():
     data = req_data.get('data', [])
     layout_order = req_data.get('layout_order', ['title', 'nutrition', 'ingredients', 'meta', 'custom', 'warning'])
     layout_style = req_data.get('layout_style', 'vertical')
+    is_supplement = req_data.get('is_supplement', False)
     
     parsed_data = {'custom': []}
     for item in data:
@@ -153,6 +188,7 @@ def export_label():
             parsed_data['title_zh'] = zh_val
         elif t == 'ingredient':
             parsed_data['ingredients'] = val
+            parsed_data['ingredients_zh'] = zh_val
         elif t == 'allergen':
             parsed_data['allergens'] = val
         elif t == 'meta':
@@ -186,7 +222,7 @@ def export_label():
         elif t == 'custom':
             parsed_data['custom'].append({'zh': zh_val, 'en': val})
                 
-    return render_template('print_label.html', raw_data=data, parsed=parsed_data, layout_order=layout_order, layout_style=layout_style)
+    return render_template('print_label.html', raw_data=data, parsed=parsed_data, layout_order=layout_order, layout_style=layout_style, is_supplement=is_supplement)
 
 @app.route('/export_word', methods=['POST'])
 def export_word():
@@ -198,6 +234,7 @@ def export_word():
     data = req_data.get('data', [])
     layout_order = req_data.get('layout_order', ['title', 'nutrition', 'ingredients', 'meta', 'custom', 'warning'])
     layout_style = req_data.get('layout_style', 'vertical')
+    is_supplement = req_data.get('is_supplement', False)
     
     parsed_data = {'custom': []}
     for item in data:
@@ -210,6 +247,7 @@ def export_word():
             parsed_data['title_zh'] = zh_val
         elif t == 'ingredient':
             parsed_data['ingredients'] = val
+            parsed_data['ingredients_zh'] = zh_val
         elif t == 'allergen':
             parsed_data['allergens'] = val
         elif t == 'meta':
@@ -242,6 +280,7 @@ def export_word():
         elif t == 'custom':
             parsed_data['custom'].append({'zh': zh_val, 'en': val})
                 
+    parsed_data['is_supplement'] = is_supplement            
     f = generate_word_document(parsed_data, layout_order, layout_style)
     return send_file(
         f,
